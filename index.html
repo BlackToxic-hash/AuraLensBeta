@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraLens | Scannerizza Prodotti e Confronta Prezzi</title>
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Scannerizza qualsiasi prodotto tramite foto o fotocamera, confrontalo con Google Lens e ottieni istantaneamente la stima del prezzo medio di mercato. Storico ricerche e abbonamenti flessibili.">
+    <meta name="keywords" content="confronto prezzi, google lens api, serpapi, scannerizza foto, prezzo medio, storico prezzi">
+    <meta name="author" content="AuraLens team">
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons (Premium simple icons) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js for premium price distribution rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Canvas Confetti for delightful user events -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Google Identity Services client SDK (for real Google login) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div id="app-container" class="app-layout">
+        
+        <!-- Navigation Bar -->
+        <header class="app-navbar">
+            <div class="navbar-logo" id="nav-logo-btn">
+                <div class="logo-icon">
+                    <i data-lucide="scan-line" class="icon-pulse"></i>
+                </div>
+                <h1>AuraLens</h1>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="navbar-nav-tabs">
+                <button id="tab-scan-btn" class="nav-tab active">
+                    <i data-lucide="scan"></i>
+                    <span>Scanner</span>
+                </button>
+                <button id="tab-history-btn" class="nav-tab">
+                    <i data-lucide="history"></i>
+                    <span>Cronologia</span>
+                </button>
+                <button id="tab-listings-btn" class="nav-tab">
+                    <i data-lucide="shopping-bag"></i>
+                    <span>In Vendita</span>
+                    <span class="pro-badge-tiny">PRO</span>
+                </button>
+            </nav>
+            
+            <div class="navbar-actions">
+                <!-- Upgrade CTA -->
+                <button id="upgrade-nav-btn" class="btn btn-primary btn-glow">
+                    <i data-lucide="zap"></i>
+                    <span>Sblocca Illimitato</span>
+                </button>
+                
+                <!-- Settings Button -->
+                <button id="settings-nav-btn" class="btn btn-icon" title="Impostazioni SerpApi">
+                    <i data-lucide="settings"></i>
+                </button>
+                
+                <!-- User Profile & Authentication -->
+                <div id="user-profile-section" class="user-profile-widget">
+                    <button id="login-nav-btn" class="btn btn-secondary">
+                        <i data-lucide="log-in"></i>
+                        <span>Accedi</span>
+                    </button>
+                    
+                    <div id="user-logged-info" class="user-info-dropdown hidden">
+                        <div class="profile-trigger" id="profile-menu-trigger">
+                            <img id="user-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='%236366f1'/><text x='50%' y='55%' font-family='sans-serif' font-size='40' fill='white' text-anchor='middle'>U</text></svg>" alt="Avatar Utente" class="avatar-img">
+                            <div class="profile-meta">
+                                <span id="user-display-name" class="user-name">Caricamento...</span>
+                                <span id="user-plan-badge" class="badge badge-free">FREE</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="chevron-icon"></i>
+                        </div>
+                        
+                        <!-- Dropdown Menu -->
+                        <div id="profile-dropdown-menu" class="dropdown-menu hidden">
+                            <div class="dropdown-header">
+                                <p id="dropdown-user-email" class="dropdown-email">user@example.com</p>
+                                <p id="dropdown-developer-mode" class="developer-tag hidden"><i data-lucide="code"></i> Developer Mode</p>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="dropdown-history-btn" class="dropdown-item">
+                                <i data-lucide="history"></i>
+                                <span>La mia cronologia</span>
+                            </a>
+                            <a href="#" id="dropdown-plans-btn" class="dropdown-item">
+                                <i data-lucide="credit-card"></i>
+                                <span>Piani & Abbonamenti</span>
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <button id="logout-dropdown-btn" class="dropdown-item dropdown-logout">
+                                <i data-lucide="log-out"></i>
+                                <span>Esci</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Main Layout Grid -->
+        <main class="app-main">
+            <!-- Sidebar containing History (Visible on desktop) -->
+            <aside class="app-sidebar" id="history-sidebar">
+                <div class="sidebar-header">
+                    <h2><i data-lucide="history"></i> Cronologia Ricerche</h2>
+                    <span id="history-count-badge" class="count-badge">0</span>
+                </div>
+                <div id="history-list-container" class="sidebar-content">
+                    <!-- History cards will render here dynamically -->
+                    <div class="empty-state">
+                        <i data-lucide="hourglass" class="empty-icon"></i>
+                        <p>Nessuna ricerca salvata.</p>
+                        <span class="subtext">Effettua la tua prima scansione!</span>
+                    </div>
+                </div>
+            </aside>
+            
+            <!-- Main Content Area -->
+            <section class="main-content-panel">
+                
+                <!-- View 1: Scan Dashboard -->
+                <div id="view-scan" class="dashboard-view active">
+                    <div class="view-intro">
+                        <h2 class="section-title">Trova il prezzo medio in pochi secondi</h2>
+                        <p class="section-subtitle">Scatta o carica una foto del prodotto. L'IA di Google Lens stimerà il valore medio di mercato.</p>
+                    </div>
+                    
+                    <div class="scan-grid">
+                        <!-- Left: File Uploader and Details Form -->
+                        <div class="scan-uploader-card card">
+                            <!-- Drag & Drop Zone -->
+                            <div id="drop-zone" class="upload-dropzone">
+                                <input type="file" id="image-file-input" accept="image/*" class="hidden-input">
+                                <div class="dropzone-content">
+                                    <div class="dropzone-illustration">
+                                        <i data-lucide="cloud-upload" class="upload-icon"></i>
+                                    </div>
+                                    <h3>Trascina un'immagine o fai click</h3>
+                                    <p class="upload-subtext">Supporta JPG, PNG e WebP fino a 10MB</p>
+                                    <div class="upload-buttons">
+                                        <button type="button" id="browse-btn" class="btn btn-secondary btn-sm">
+                                            <i data-lucide="image"></i> Sfoglia File
+                                        </button>
+                                        <button type="button" id="camera-btn" class="btn btn-secondary btn-sm">
+                                            <i data-lucide="camera"></i> Usa Fotocamera
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- File Preview Mode (Active when file selected) -->
+                                <div id="preview-container" class="preview-mode hidden">
+                                    <img id="image-preview" src="#" alt="Anteprima Prodotto">
+                                    <button type="button" id="remove-image-btn" class="btn btn-circle btn-danger" title="Rimuovi immagine">
+                                        <i data-lucide="x"></i>
+                                    </button>
+                                </div>
+                                
+                                <!-- Live Webcam Stream Mode (Active when camera toggled) -->
+                                <div id="camera-container" class="camera-mode hidden">
+                                    <video id="webcam-stream" autoplay playsinline></video>
+                                    <div class="camera-controls">
+                                        <button type="button" id="capture-photo-btn" class="btn btn-primary btn-circle btn-glow" title="Scatta foto">
+                                            <i data-lucide="aperture"></i>
+                                        </button>
+                                        <button type="button" id="close-camera-btn" class="btn btn-secondary btn-circle" title="Annulla fotocamera">
+                                            <i data-lucide="x"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Search Details Refinement Form -->
+                            <div class="details-form-section">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="brand-input">Marca <span class="label-optional">(opzionale)</span></label>
+                                        <div class="input-wrapper">
+                                            <i data-lucide="tag" class="input-icon"></i>
+                                            <input type="text" id="brand-input" placeholder="Es: Nike, Apple, Lego...">
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="model-input">Modello <span class="label-optional">(opzionale)</span></label>
+                                        <div class="input-wrapper">
+                                            <i data-lucide="box" class="input-icon"></i>
+                                            <input type="text" id="model-input" placeholder="Es: Air Max, iPhone 14, Technic...">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <button type="button" id="start-search-btn" class="btn btn-primary btn-full btn-glow btn-lg">
+                                    <i data-lucide="scan-eye"></i>
+                                    <span>Avvia Analisi Google Lens</span>
+                                </button>
+                                
+                                <!-- Scanning limits badge -->
+                                <div class="limits-indicator">
+                                    <i data-lucide="info" class="info-icon"></i>
+                                    <span id="limit-usage-text">Caricamento limiti di ricerca...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right: Loading and Initial Instructions (becomes results later) -->
+                        <div class="scan-status-card">
+                            
+                            <!-- Ready/Placeholder State -->
+                            <div id="results-placeholder" class="status-placeholder card">
+                                <div class="placeholder-art">
+                                    <div class="art-ring ring-1"></div>
+                                    <div class="art-ring ring-2"></div>
+                                    <div class="art-ring ring-3"></div>
+                                    <i data-lucide="sparkles" class="art-icon"></i>
+                                </div>
+                                <h2>I tuoi risultati appariranno qui</h2>
+                                <p>Carica una foto e clicca su "Avvia Analisi". Controlleremo le corrispondenze visuali ed estratti i prezzi in tempo reale.</p>
+                            </div>
+                            
+                            <!-- Loading / Scanning State -->
+                            <div id="results-loading" class="status-loading card hidden">
+                                <div class="scanner-effect">
+                                    <div class="scan-line"></div>
+                                    <img id="loading-image-preview" src="#" alt="Scansione in corso" class="blur-image">
+                                </div>
+                                <div class="loading-messages">
+                                    <h3 id="loading-status-title">Analisi in corso</h3>
+                                    <p id="loading-status-desc">Inizializzazione del processo di scansione...</p>
+                                </div>
+                                <div class="loading-progress-bar">
+                                    <div id="loading-progress-fill" class="progress-fill"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Search Success Results State -->
+                            <div id="results-success" class="results-container card hidden">
+                                <!-- Price Hero Card -->
+                                <div class="price-hero">
+                                    <div class="price-hero-info">
+                                        <span class="price-label">Valore Stimato Medio</span>
+                                        <h2 id="result-average-price" class="avg-price-text">€ 0,00</h2>
+                                        <div class="price-range-badge">
+                                            <span class="range-lbl">Range:</span>
+                                            <span id="result-price-min" class="range-val">€0</span>
+                                            <span class="range-separator">-</span>
+                                            <span id="result-price-max" class="range-val">€0</span>
+                                        </div>
+                                    </div>
+                                    <div class="price-gauge-wrapper">
+                                        <!-- Mini Chart Placeholder -->
+                                        <canvas id="price-distribution-chart" width="220" height="120"></canvas>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons for results (Put up for sale) -->
+                                <div class="results-actions-row" style="margin-top: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                                    <button type="button" id="list-for-sale-btn" class="btn btn-primary btn-glow btn-full">
+                                        <i data-lucide="shopping-cart"></i>
+                                        <span>Metti in Vendita questo Prodotto</span>
+                                    </button>
+                                </div>
+                                
+                                <!-- Matches Results Section -->
+                                <div class="results-matches-header">
+                                    <h3>Risultati Corrispondenti (<span id="results-count">0</span>)</h3>
+                                    <span class="results-info-tag"><i data-lucide="check-circle-2"></i> Ordinati per rilevanza</span>
+                                </div>
+                                
+                                <div id="matches-grid" class="matches-grid">
+                                    <!-- Matching product cards will load here dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- View 2: History View (Mobile / Full view) -->
+                <div id="view-history" class="dashboard-view hidden">
+                    <div class="view-intro">
+                        <h2 class="section-title">La tua Cronologia</h2>
+                        <p class="section-subtitle">Visualizza e ripristina tutte le analisi effettuate in precedenza.</p>
+                    </div>
+                    
+                    <div id="history-grid-view" class="history-view-grid"></div>
+                </div>
+
+                <!-- View 3: Listings Dashboard ("In Vendita") -->
+                <div id="view-listings" class="dashboard-view hidden" style="position: relative;">
+                    <!-- Glassmorphic Opaque Lock Overlay covering the dashboard for non-PRO users -->
+                    <div id="listings-pro-lock-overlay" class="listings-lock-overlay hidden">
+                        <div class="lock-overlay-card card">
+                            <div class="lock-gold-badge"><i data-lucide="sparkles"></i> PRO UNLIMITED</div>
+                            <h2>Sblocca con il piano Pro</h2>
+                            <p>Gestisci le tue vendite, monitora i prezzi di mercato in tempo reale da Google ed allinea i prezzi dei tuoi annunci con un semplice click.</p>
+                            
+                            <div class="lock-price-badge">
+                                <span class="price-big">€10</span>
+                                <span class="price-period">/mese</span>
+                            </div>
+                            
+                            <button type="button" id="lock-overlay-upgrade-btn" class="btn btn-gold btn-lg btn-glow-gold">
+                                <i data-lucide="zap"></i> Passa a Pro Unlimited
+                            </button>
+                            
+                            <span class="lock-subtext">Attivazione immediata. Nessun costo nascosto.</span>
+                        </div>
+                    </div>
+
+                    <!-- Active Listings Dashboard (PRO Users) -->
+                    <div id="listings-active-dashboard" class="listings-dashboard-container">
+                        <div class="view-intro">
+                            <h2 class="section-title"><i data-lucide="shopping-bag" class="icon-inline"></i> Gestione Vendite & Valutazione</h2>
+                            <p class="section-subtitle">Tieni traccia in tempo reale del valore di mercato dei tuoi prodotti in vendita. I dati sono estratti direttamente da Google Search.</p>
+                        </div>
+
+                        <div class="listings-layout-grid">
+                            <div class="listings-products-section">
+                                <div class="listings-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
+                                    <h3>Prodotti in Vendita (<span id="listings-count">0</span>)</h3>
+                                    <button type="button" id="add-manual-listing-btn" class="btn btn-primary btn-sm btn-glow" title="Aggiungi prodotto" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">
+                                        <i data-lucide="plus"></i> <span>Aggiungi</span>
+                                    </button>
+                                </div>
+                                <div id="listings-grid-container" class="listings-grid">
+                                    <!-- Dynamic listing cards will load here -->
+                                </div>
+                            </div>
+
+                            <!-- Right Column: Selected Listing details & Trend line chart -->
+                            <div class="listing-details-section">
+                                <!-- Details Card (Active when card selected) -->
+                                <div id="listing-details-card" class="listing-detail-card card hidden">
+                                    <div class="detail-header">
+                                        <img id="detail-product-img" src="#" alt="Prodotto" class="detail-img">
+                                        <div class="detail-info-meta">
+                                            <span id="detail-product-brand" class="detail-brand">Marca</span>
+                                            <h3 id="detail-product-model" class="detail-model">Modello Prodotto</h3>
+                                            <div class="detail-status-wrapper">
+                                                <span id="detail-status-badge" class="badge">ALLINEATO</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-metrics-grid">
+                                        <div class="metric-box card">
+                                            <span class="metric-label">Tuo Prezzo</span>
+                                            <span id="detail-user-price" class="metric-val">€ 0.00</span>
+                                        </div>
+                                        <div class="metric-box card">
+                                            <span class="metric-label">Prezzo Mercato</span>
+                                            <span id="detail-market-price" class="metric-val">€ 0.00</span>
+                                        </div>
+                                        <div class="metric-box card">
+                                            <span class="metric-label">Margine Potenziale</span>
+                                            <span id="detail-profit-margin" class="metric-val">€ 0.00</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Chart area -->
+                                    <div class="detail-chart-box card">
+                                        <div class="chart-header">
+                                            <h4><i data-lucide="trending-up"></i> Andamento Prezzi</h4>
+                                            <span class="chart-subtitle">Ultimi 7 giorni (Google Search Scraper)</span>
+                                        </div>
+                                        <div class="chart-container" style="position: relative; height: 200px; width: 100%;">
+                                            <canvas id="listing-trend-chart"></canvas>
+                                        </div>
+                                    </div>
+
+                                    <!-- Actions for active product -->
+                                    <div class="detail-actions-row">
+                                        <button type="button" id="detail-refresh-btn" class="btn btn-primary btn-glow btn-sm" title="Avvia analisi prezzi su Google Search">
+                                            <i data-lucide="scan-eye"></i> Fai Analisi
+                                        </button>
+                                        <button type="button" id="detail-sync-btn" class="btn btn-primary btn-sm hidden">
+                                            <i data-lucide="check"></i> Aggiorna Prezzo
+                                        </button>
+                                        <button type="button" id="detail-delete-btn" class="btn btn-danger btn-sm" title="Rimuovi prodotto dalle vendite">
+                                            <i data-lucide="trash-2"></i> Rimuovi
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Placeholder details state -->
+                                <div id="listing-details-placeholder" class="listings-placeholder-card card">
+                                    <i data-lucide="mouse-pointer-click" class="placeholder-icon"></i>
+                                    <h3>Seleziona un prodotto</h3>
+                                    <p>Clicca su uno dei tuoi prodotti in vendita a sinistra per visualizzare il grafico dell'andamento di mercato, i margini e aggiornare i prezzi.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- ================= MODALS ================= -->
+        
+        <!-- Settings Modal (API Key configuration) -->
+        <div id="settings-modal" class="modal-overlay hidden">
+            <div class="modal-card card">
+                <div class="modal-header">
+                    <h2><i data-lucide="settings"></i> Configurazione API</h2>
+                    <button type="button" class="btn btn-icon modal-close-btn" data-modal="settings-modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-description">Per il corretto funzionamento, inserisci la tua chiave SerpApi personale. Se configurata nel server (.env), questa impostazione non è necessaria.</p>
+                    <div class="form-group">
+                        <label for="settings-serpapi-key">SerpApi API Key</label>
+                        <div class="input-wrapper">
+                            <i data-lucide="key" class="input-icon"></i>
+                            <input type="password" id="settings-serpapi-key" placeholder="Incolla qui la tua chiave SerpApi (es: 6a5d1982...)">
+                            <button id="toggle-key-visibility" class="btn btn-icon btn-inside-input">
+                                <i data-lucide="eye" id="eye-icon"></i>
+                            </button>
+                        </div>
+                        <span class="help-text">La chiave viene salvata localmente nel browser e crittografata durante l'invio.</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary modal-close-btn" data-modal="settings-modal">Annulla</button>
+                    <button type="button" id="save-settings-btn" class="btn btn-primary btn-glow">Salva Impostazioni</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Auth/Login Modal (Mock Google login & real selection) -->
+        <div id="login-modal" class="modal-overlay hidden">
+            <div class="modal-card card login-modal-card">
+                <button type="button" class="btn btn-icon modal-close-btn absolute-close" data-modal="login-modal">
+                    <i data-lucide="x"></i>
+                </button>
+                <div class="login-header">
+                    <div class="login-brand">
+                        <i data-lucide="scan-line" class="brand-icon"></i>
+                        <h2>AuraLens</h2>
+                    </div>
+                    <h3>Bentornato!</h3>
+                    <p>Accedi con il tuo account Google per salvare la cronologia delle tue scansioni e sbloccare ricerche aggiuntive.</p>
+                </div>
+                <div class="login-body">
+                    <!-- Real Google SSO Button Container (Used when client ID configured) -->
+                    <div id="real-google-login-btn-container" class="hidden">
+                        <div id="g_id_onload"
+                             data-client_id=""
+                             data-context="signin"
+                             data-ux_mode="popup"
+                             data-callback="handleCredentialResponse"
+                             data-auto_select="false">
+                        </div>
+                        <div class="g_id_signin"
+                             data-type="standard"
+                             data-shape="rectangular"
+                             data-theme="filled_dark"
+                             data-text="signin_with"
+                             data-size="large"
+                             data-logo_alignment="left">
+                        </div>
+                        <div class="login-or-divider">
+                            <span>oppure usa Facebook o email/password</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Email/password login + registration -->
+                    <div class="simulated-login-form">
+                        <div class="form-group custom-email-group">
+                            <label for="custom-email-input">Email</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="mail" class="input-icon"></i>
+                                <input type="email" id="custom-email-input" placeholder="nome.utente@gmail.com">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="custom-password-input">Password</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="lock" class="input-icon"></i>
+                                <input type="password" id="custom-password-input" placeholder="••••••••">
+                            </div>
+                        </div>
+                        
+                        <button type="button" id="simulated-login-submit" class="btn btn-primary btn-full btn-glow" style="margin-top: 0.5rem;">
+                            <span>Accedi</span>
+                        </button>
+
+                        <div class="login-or-divider" style="margin: 1.75rem 0 0.75rem;">
+                            <span>oppure registrati</span>
+                        </div>
+
+                        <div class="form-row" style="grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                            <div class="form-group">
+                                <label for="register-username-input">Username</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="user" class="input-icon"></i>
+                                    <input type="text" id="register-username-input" placeholder="username">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="register-password-input">Password</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="lock" class="input-icon"></i>
+                                    <input type="password" id="register-password-input" placeholder="min 8 caratteri">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row" style="grid-template-columns: 1fr 1fr; gap: 0.9rem;">
+                            <div class="form-group">
+                                <label for="register-first-name-input">Nome</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="user-round" class="input-icon"></i>
+                                    <input type="text" id="register-first-name-input" placeholder="Mario">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="register-last-name-input">Cognome</label>
+                                <div class="input-wrapper">
+                                    <i data-lucide="user-round" class="input-icon"></i>
+                                    <input type="text" id="register-last-name-input" placeholder="Rossi">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 0.5rem;">
+                            <label for="register-email-input">Email</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="mail" class="input-icon"></i>
+                                <input type="email" id="register-email-input" placeholder="nome.utente@gmail.com">
+                            </div>
+                        </div>
+
+                        <button type="button" id="register-submit-btn" class="btn btn-secondary btn-full" style="margin-top: 0.75rem;">
+                            Registrati
+                        </button>
+                    </div>
+
+                    <div style="margin-top: 1rem;">
+                        <button type="button" id="facebook-login-btn" class="btn btn-secondary btn-full">
+                            Accedi con Facebook
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pricing Modal (3 Subscription Plans) -->
+        <div id="pricing-modal" class="modal-overlay hidden">
+            <div class="modal-card card pricing-modal-card">
+                <div class="modal-header">
+                    <h2>Piani di Abbonamento</h2>
+                    <button type="button" class="btn btn-icon modal-close-btn" data-modal="pricing-modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="pricing-subtitle">Scegli il piano più adatto a te per scannerizzare i tuoi prodotti ed estimare i prezzi medi sul web.</p>
+                    
+                    <div class="pricing-grid">
+                        <!-- Free Plan Card -->
+                        <div class="pricing-plan-card card" id="plan-card-free">
+                            <div class="plan-header">
+                                <span class="plan-badge">Piano Attuale</span>
+                                <h3 class="plan-name">Free</h3>
+                                <div class="plan-price">
+                                    <span class="price-value">€0</span>
+                                    <span class="price-period">/sempre</span>
+                                </div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i data-lucide="check" class="feature-ok"></i> 1 scansione gratuita senza login</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> 3 scansioni totali loggandosi</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Calcolo prezzo medio di mercato</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Salvataggio storico ricerche</li>
+                            </ul>
+                            <button type="button" class="btn btn-secondary btn-full btn-current-plan" disabled>Piano Attivo</button>
+                        </div>
+                        
+                        <!-- Standard Plan Card (€5) -->
+                        <div class="pricing-plan-card card starter-card" id="plan-card-starter">
+                            <div class="plan-header">
+                                <span class="plan-badge">Consigliato</span>
+                                <h3 class="plan-name">Standard</h3>
+                                <div class="plan-price">
+                                    <span class="price-value">€5</span>
+                                    <span class="price-period">/mese</span>
+                                </div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i data-lucide="check" class="feature-ok"></i> 8 scansioni giornaliere di foto</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Calcolo prezzo medio di vendita</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Salvataggio storico ricerche</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Nessuna pubblicità</li>
+                            </ul>
+                            <button type="button" id="checkout-starter-btn" class="btn btn-primary btn-full btn-glow">Seleziona Standard</button>
+                        </div>
+                        
+                        <!-- Pro Plan Card (€10) -->
+                        <div class="pricing-plan-card card pro-card" id="plan-card-pro">
+                            <div class="plan-header">
+                                <span class="plan-badge gold-badge">Il Massimo</span>
+                                <h3 class="plan-name gold-text">Pro Unlimited</h3>
+                                <div class="plan-price">
+                                    <span class="price-value gold-text">€10</span>
+                                    <span class="price-period">/mese</span>
+                                </div>
+                            </div>
+                            <ul class="plan-features">
+                                <li><i data-lucide="check" class="feature-ok"></i> Scansioni di prodotti illimitate</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Dashboard In Vendita per gestire annunci e prezzi</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Stime medie sul web illimitate</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Ricerche raffinate avanzate</li>
+                                <li><i data-lucide="check" class="feature-ok"></i> Supporto prioritario</li>
+                            </ul>
+                            <button type="button" id="checkout-pro-btn" class="btn btn-gold btn-full btn-glow-gold">Seleziona Pro</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stripe Simulation Checkout Modal -->
+        <div id="checkout-modal" class="modal-overlay hidden">
+            <div class="modal-card card checkout-card">
+                <div class="modal-header">
+                    <h2><i data-lucide="credit-card"></i> Pagamento Simulato</h2>
+                    <button type="button" class="btn btn-icon modal-close-btn" data-modal="checkout-modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="checkout-form">
+                    <div class="modal-body">
+                        <div class="checkout-summary-box">
+                            <span class="summary-label">Abbonamento Selezionato:</span>
+                            <span id="checkout-plan-name" class="summary-plan">Standard (€5/mese)</span>
+                        </div>
+                        
+                        <p class="checkout-hint">Questo è un checkout simulato. Digita qualsiasi dato per confermare il pagamento.</p>
+                        
+                        <div class="form-group">
+                            <label for="card-holder-name">Titolare Carta</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="user" class="input-icon"></i>
+                                <input type="text" id="card-holder-name" placeholder="Mario Rossi" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="card-number-input">Numero Carta</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="credit-card" class="input-icon"></i>
+                                <input type="text" id="card-number-input" placeholder="4242 •••• •••• 4242" required maxlength="19">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="card-expiry-input">Scadenza</label>
+                                <input type="text" id="card-expiry-input" placeholder="MM/AA" required maxlength="5">
+                            </div>
+                            <div class="form-group">
+                                <label for="card-cvc-input">CVC</label>
+                                <input type="text" id="card-cvc-input" placeholder="123" required maxlength="4">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary modal-close-btn" data-modal="checkout-modal">Annulla</button>
+                        <button type="submit" id="confirm-payment-btn" class="btn btn-primary btn-glow btn-full-mobile">Conferma Pagamento (€<span id="checkout-price-val">5</span>)</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Registration Welcome Popup/Modal -->
+        <div id="welcome-modal" class="modal-overlay hidden">
+            <div class="modal-card card welcome-card">
+                <div class="welcome-icon-box">
+                    <i data-lucide="sparkles" class="welcome-icon"></i>
+                </div>
+                <h2 id="welcome-title">Registrazione Completata!</h2>
+                <p id="welcome-message">Ti sei registrato al piano Free. Hai ottenuto 2 ricerche in più per un totale di 3 ricerche gratuite disponibili e il salvataggio automatico della tua cronologia!</p>
+                <button type="button" class="btn btn-primary btn-glow" id="welcome-close-btn">Inizia a Scannerizzare</button>
+            </div>
+        </div>
+
+        <!-- Put Up for Sale Listing Modal -->
+        <div id="listing-modal" class="modal-overlay hidden">
+            <div class="modal-card card listing-modal-card" style="max-width: 440px;">
+                <div class="modal-header">
+                    <h2><i data-lucide="shopping-cart"></i> Metti in Vendita</h2>
+                    <button type="button" class="btn btn-icon modal-close-btn" data-modal="listing-modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="listing-form">
+                    <div class="modal-body">
+                        <div class="product-listing-preview" style="display:flex; align-items:center; background:rgba(255,255,255,0.02); padding: 0.75rem; border-radius: var(--radius-md); border:var(--glass-border);">
+                            <img id="listing-product-img" src="#" alt="Prodotto" style="width: 80px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); border: var(--glass-border);">
+                            <div class="product-listing-meta" style="display: flex; flex-direction: column; gap: 0.25rem; justify-content: center; margin-left: 1rem; flex: 1;">
+                                <span id="listing-product-brand" class="detail-brand" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight:600;">Marca</span>
+                                <h3 id="listing-product-model" class="detail-model" style="font-size: 1rem; font-weight: 700; color: var(--text-primary); margin:0;">Modello Prodotto</h3>
+                                <span class="market-value-label" style="font-size: 0.8rem; color: var(--success); font-weight: 600;">Valore di Mercato: <span id="listing-product-market-price">€ 0.00</span></span>
+                            </div>
+                        </div>
+                        
+                        <p class="checkout-hint" style="font-size:0.8rem; color:var(--text-secondary); line-height:1.4; margin-top:0.75rem; margin-bottom:0.75rem;">Specifica il prezzo di listino a cui hai messo in vendita questo prodotto sui tuoi canali (Vinted, Wallapop, eBay, ecc.). Monitoreremo se il prezzo è corretto rispetto a Google!</p>
+                        
+                        <div class="form-group">
+                            <label for="listing-price-input">Il tuo prezzo di vendita (€)</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="euro" class="input-icon"></i>
+                                <input type="number" id="listing-price-input" placeholder="Es: 25.00" step="0.01" required min="1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary modal-close-btn" data-modal="listing-modal">Annulla</button>
+                        <button type="submit" id="confirm-listing-btn" class="btn btn-primary btn-glow">Conferma Inserimento</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Add Manual Listing Modal -->
+        <div id="manual-listing-modal" class="modal-overlay hidden">
+            <div class="modal-card card" style="max-width: 440px;">
+                <div class="modal-header">
+                    <h2><i data-lucide="plus-circle"></i> Nuovo Prodotto in Vendita</h2>
+                    <button type="button" class="btn btn-icon modal-close-btn" data-modal="manual-listing-modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                <form id="manual-listing-form">
+                    <div class="modal-body">
+                        <!-- Mini Image Uploader -->
+                        <div class="form-group">
+                            <label>Immagine Prodotto <span class="label-optional">(opzionale)</span></label>
+                            <div id="manual-drop-zone" class="upload-dropzone" style="min-height: 120px; padding: 1rem; border-style: dashed; border-width: 2px;">
+                                <input type="file" id="manual-file-input" accept="image/*" class="hidden-input">
+                                <div id="manual-dropzone-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                                    <i data-lucide="image" class="upload-icon" style="width: 1.5rem; height: 1.5rem; color: var(--text-muted); margin-bottom: 0.5rem;"></i>
+                                    <span style="font-size: 0.8rem; font-weight:600; color: var(--text-secondary);">Trascina o clicca per caricare</span>
+                                    <span style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem;">Camera o Galleria</span>
+                                </div>
+                                <div id="manual-preview-container" class="preview-mode hidden">
+                                    <img id="manual-image-preview" src="#" alt="Anteprima">
+                                    <button type="button" id="manual-remove-image-btn" class="btn btn-circle btn-danger" style="position: absolute; top: 0.25rem; right: 0.25rem; width: 1.8rem; height: 1.8rem;" title="Rimuovi">
+                                        <i data-lucide="x" style="width:0.8rem; height:0.8rem;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="manual-brand-input">Marca *</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="tag" class="input-icon"></i>
+                                <input type="text" id="manual-brand-input" placeholder="Es: Nike, Apple, Sony..." required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="manual-model-input">Modello / Nome *</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="box" class="input-icon"></i>
+                                <input type="text" id="manual-model-input" placeholder="Es: Air Max 90, PlayStation 5..." required>
+                            </div>
+                        </div>
+
+                        <div id="manual-verification-status" class="verification-status hidden">
+                            <i data-lucide="search"></i>
+                            <span>Verifica del prodotto online in corso...</span>
+                        </div>
+
+                        <div id="manual-verification-results" class="manual-verification-results hidden">
+                            <div class="verification-heading">
+                                <div>
+                                    <span class="eyebrow">Corrispondenze trovate</span>
+                                    <h3>Quale prodotto stai vendendo?</h3>
+                                </div>
+                                <button type="button" id="manual-reset-verification-btn" class="btn btn-secondary btn-sm">
+                                    <i data-lucide="rotate-ccw"></i> Cambia ricerca
+                                </button>
+                            </div>
+                            <div id="manual-candidates-grid" class="manual-candidates-grid"></div>
+                            <p class="help-text">Seleziona il risultato corretto: solo dopo potrai inserire il prezzo a cui lo stai vendendo.</p>
+                        </div>
+                        
+                        <div id="manual-price-group" class="form-group hidden">
+                            <label for="manual-price-input">Il tuo prezzo di vendita (€) *</label>
+                            <div class="input-wrapper">
+                                <i data-lucide="euro" class="input-icon"></i>
+                                <input type="number" id="manual-price-input" placeholder="Es: 150.00" step="0.01" min="1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary modal-close-btn" data-modal="manual-listing-modal">Annulla</button>
+                        <button type="submit" id="manual-listing-submit-btn" class="btn btn-primary btn-glow">Verifica Prodotto</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+    
+    <!-- App Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

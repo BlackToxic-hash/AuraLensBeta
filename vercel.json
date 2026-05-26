@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    { "src": "index.html", "use": "@vercel/static" },
+    { "src": "static/**", "use": "@vercel/static" }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "${BACKEND_URL}/api/$1",
+      "env": ["BACKEND_URL"]
+    }
+  ]
+}
